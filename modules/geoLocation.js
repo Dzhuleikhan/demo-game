@@ -1,6 +1,8 @@
 import { SupportedLanguages, countryLanguagesMap } from "../public/data";
 import { modalTranslations } from "../public/modalTranslations";
 
+let geoFallbackUsed = false;
+
 export async function getLocation() {
   const fallback = { countryCode: "PL", currency: { code: "PLN" } };
 
@@ -21,11 +23,14 @@ export async function getLocation() {
     return data;
   } catch (err) {
     console.log("API failed, applying fallback GEO");
+    geoFallbackUsed = true;
     return fallback;
   }
 }
 
 export let geoData = await getLocation();
+// geoData — дефолт PL, а не ответ гео-сервиса
+export const isGeoFallback = geoFallbackUsed;
 
 const NIGERIAN_LANGS = ["ha", "yo", "ig"];
 
