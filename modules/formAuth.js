@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { authIti } from "./itiTelInput";
+import { authIti, isPhoneInputHidden } from "./itiTelInput";
 import { hiddenSelect } from "./hiddenSelect";
 import { getUrlParameter, updateUrl, getTestUserParams } from "./params";
 import { goToRegister } from "./regTest";
@@ -612,6 +612,36 @@ modalTabs.addEventListener("click", (e) => {
   let tab = btn.getAttribute("data-tab");
   showActualModal(tab);
   updateUrl("method", tab);
+});
+
+// | ВКЛАДКА PHONE ДЛЯ ГЕО БЕЗ SMS-ПРОВАЙДЕРА ГБ (решение — itiTelInput.js)
+// Прячем вкладку Phone; если активна была она (method=phone), показываем Email.
+// URL не трогаем: method читается только при загрузке, а решение примется заново.
+// Сетка вкладок — по числу видимых, чтобы не оставалось пустой ячейки.
+// Ошибка не должна ронять модуль: вкладки остаются как есть. Сначала Email,
+// потом прячем Phone — чтобы не остаться без активной вкладки.
+const hideAuthPhoneTab = () => {
+  try {
+    const phoneTab = modalTabs.querySelector("button[data-tab='phone']");
+    const emailTab = modalTabs.querySelector("button[data-tab='email']");
+    if (!phoneTab || !emailTab) return;
+    if (!document.querySelector(".form-content-email")) return;
+    if (phoneTab.classList.contains("active")) {
+      showActualModal("email");
+      phoneTab.classList.remove("active");
+      emailTab.classList.add("active");
+    }
+    phoneTab.classList.add("hidden");
+    const visibleTabs = [...modalTabs.querySelectorAll("button")].filter(
+      (btn) => !btn.classList.contains("hidden"),
+    );
+    modalTabs.style.gridTemplateColumns = `repeat(${visibleTabs.length}, minmax(0, 1fr))`;
+  } catch {}
+};
+
+if (isPhoneInputHidden()) hideAuthPhoneTab();
+window.addEventListener("phoneInput:decided", (e) => {
+  if (e.detail?.state === "hidden") hideAuthPhoneTab();
 });
 
 // | AUTH ANIMATIONS
