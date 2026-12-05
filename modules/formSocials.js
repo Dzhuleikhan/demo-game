@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import horizontalLoop from "./marquee";
 import { Power1 } from "gsap";
-import { socialsIti } from "./itiTelInput.js";
+import { socialsIti, isPhoneInputHidden } from "./itiTelInput.js";
 import { getUrlParameter, getTestUserParams } from "./params.js";
 import { goToRegister } from "./regTest.js";
 import { hiddenSelect } from "./hiddenSelect.js";
@@ -247,6 +247,71 @@ formModals.forEach((modal) => {
       checkboxInput.addEventListener("change", recalcStep2Btn);
     }
   }
+});
+
+// | ВКЛАДКА PHONE ДЛЯ ГЕО БЕЗ SMS-ПРОВАЙДЕРА ГБ (решение — itiTelInput.js)
+// Прячем вкладку Phone; если была выбрана она (method-type=phone), переключаемся
+// на Email тем же кликом по вкладке, что и игрок: тот же сброс телефона,
+// пересчёт кнопки и смена групп полей. Регистрация уйдёт type=email.
+// Сетка вкладок — в одну колонку, чтобы не оставалось пустой ячейки.
+// Ошибка не должна ронять модуль: вкладки остаются как есть, Phone прячем
+// только после успешного переключения на Email (проверяем по DOM). Не вышло —
+// возвращаем Phone вручную, без повторного клика через тот же обработчик.
+const restoreSocialsPhoneTab = (phoneTab, emailTab, prevFormTab) => {
+  formTab = prevFormTab;
+  emailTab.classList.remove("active");
+  phoneTab.classList.remove("hidden");
+  phoneTab.classList.add("active");
+  document.querySelector(".socials-form-group-email")?.classList.remove("active");
+  document.querySelector(".socials-form-group-phone")?.classList.add("active");
+  const tabsGrid = document.querySelector(".form-type-buttons");
+  if (tabsGrid) tabsGrid.style.gridTemplateColumns = "";
+};
+
+const hideSocialsPhoneTab = () => {
+  const phoneTab = document.querySelector(
+    ".socials-form-type-btn[data-tab='phone']",
+  );
+  const emailTab = document.querySelector(
+    ".socials-form-type-btn[data-tab='email']",
+  );
+  const prevFormTab = formTab;
+  try {
+    if (!phoneTab || !emailTab) return;
+    if (formTab === "phone" || phoneTab.classList.contains("active")) {
+      emailTab.click();
+      const switched =
+        formTab === "email" &&
+        emailTab.classList.contains("active") &&
+        document
+          .querySelector(".socials-form-group-email")
+          ?.classList.contains("active");
+      if (!switched) {
+        restoreSocialsPhoneTab(phoneTab, emailTab, prevFormTab);
+        return;
+      }
+    }
+    phoneTab.classList.add("hidden");
+    phoneTab.classList.remove("active");
+    const tabsGrid = phoneTab.closest(".form-type-buttons");
+    if (tabsGrid) {
+      const visibleTabs = [
+        ...tabsGrid.querySelectorAll(".socials-form-type-btn"),
+      ].filter((btn) => !btn.classList.contains("hidden"));
+      tabsGrid.style.gridTemplateColumns = `repeat(${visibleTabs.length}, minmax(0, 1fr))`;
+    }
+  } catch {
+    try {
+      phoneTab?.classList.remove("hidden");
+      const tabsGrid = document.querySelector(".form-type-buttons");
+      if (tabsGrid) tabsGrid.style.gridTemplateColumns = "";
+    } catch {}
+  }
+};
+
+if (isPhoneInputHidden()) hideSocialsPhoneTab();
+window.addEventListener("phoneInput:decided", (e) => {
+  if (e.detail?.state === "hidden") hideSocialsPhoneTab();
 });
 
 const mainForm = document.querySelector(".socials-form");
