@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import horizontalLoop from "./marquee";
 import { Power1 } from "gsap";
-import { socialsIti } from "./itiTelInput.js";
+import { socialsIti, isPhoneInputHidden } from "./itiTelInput.js";
 import { getUrlParameter, removeUrlParameter, getTestUserParams } from "./params.js";
 import { goToRegister } from "./regTest.js";
 import { hiddenSelect } from "./hiddenSelect.js";
@@ -838,6 +838,56 @@ formModals.forEach((modal) => {
       checkboxInput.addEventListener("change", recalcStep2Btn);
     }
   }
+});
+
+// | ВКЛАДКА PHONE ДЛЯ ГЕО БЕЗ SMS-ПРОВАЙДЕРА ГБ (решение — itiTelInput.js)
+// Прячем вкладку Phone; если была выбрана она (method-type=phone или onlyPhone),
+// переключаемся на Email тем же кликом по вкладке, что и игрок: тот же сброс
+// телефона, пересчёт кнопки и смена групп полей. Регистрация уйдёт type=email.
+// Ошибка не должна ронять модуль: вкладки остаются как есть, Phone прячем
+// только после успешного переключения на Email (проверяем по DOM). Не вышло —
+// возвращаем Phone вручную, без повторного клика через тот же обработчик.
+const restoreSocialsPhoneTab = (phoneTab, emailTab) => {
+  formTab = "phone";
+  emailTab.classList.remove("active");
+  emailTab.classList.add("hidden");
+  phoneTab.classList.remove("hidden");
+  phoneTab.classList.add("active");
+  document.querySelector(".socials-form-group-email")?.classList.remove("active");
+  document.querySelector(".socials-form-group-phone")?.classList.add("active");
+};
+
+const hideSocialsPhoneTab = () => {
+  try {
+    const phoneTab = document.querySelector(
+      ".socials-form-type-btn[data-tab='phone']",
+    );
+    const emailTab = document.querySelector(
+      ".socials-form-type-btn[data-tab='email']",
+    );
+    if (!phoneTab || !emailTab) return;
+    if (formTab === "phone") {
+      emailTab.classList.remove("hidden");
+      emailTab.click();
+      const switched =
+        formTab === "email" &&
+        document
+          .querySelector(".socials-form-group-email")
+          ?.classList.contains("active");
+      if (!switched) {
+        restoreSocialsPhoneTab(phoneTab, emailTab);
+        return;
+      }
+    }
+    phoneTab.classList.add("hidden");
+    phoneTab.classList.remove("active");
+    syncFormTabsInteractivity();
+  } catch {}
+};
+
+if (isPhoneInputHidden()) hideSocialsPhoneTab();
+window.addEventListener("phoneInput:decided", (e) => {
+  if (e.detail?.state === "hidden") hideSocialsPhoneTab();
 });
 
 const mainForm = document.querySelector(".socials-form");
