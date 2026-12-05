@@ -36,6 +36,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: true,
       },
+      "/api/phone/otp-countries": {
+        target: DEV_PROXY_TARGET,
+        changeOrigin: true,
+        secure: true,
+      },
       // IPQS phone-guard: сниппет + прокси проверки реальности/живости номера.
       "/phone-guard.js": {
         target: DEV_PROXY_TARGET,

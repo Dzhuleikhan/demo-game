@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import horizontalLoop from "./marquee";
 import { Power1 } from "gsap";
-import { socialsIti } from "./itiTelInput.js";
+import { socialsIti, isPhoneInputHidden } from "./itiTelInput.js";
 import {
   getUrlParameter,
   removeUrlParameter,
@@ -66,6 +66,11 @@ import {
   if (lng) s.setAttribute("data-pg-lang", lng);
   (document.head || document.documentElement).appendChild(s);
 })();
+
+// Поле телефона спрятано (гео нет в SMS-списке ГБ, решение — itiTelInput.js).
+// Ставится только после того, как поле реально скрыто: пока false, форма
+// работает как раньше (телефон обязателен и уходит в регистрацию).
+let socialsPhoneHidden = false;
 
 // | SHOWING BONUS BASED ON PARAMS
 
@@ -282,8 +287,12 @@ formModals.forEach((modal) => {
       let isEmailValid = false;
       let isPhoneValid = false;
 
+      // Телефон скрыт — шаг 1 проходится по одной почте.
       function updateNextButtonState() {
-        formStepBtnNext.disabled = !(isEmailValid && isPhoneValid);
+        formStepBtnNext.disabled = !(
+          isEmailValid &&
+          (isPhoneValid || socialsPhoneHidden)
+        );
       }
 
       // Синтаксис ок И Zeruh подтвердил (isValid). Если сниппет не загрузился —
@@ -484,8 +493,9 @@ formModals.forEach((modal) => {
       // separateDialCode → код страны вне инпута, сниппет сам e164 не соберёт:
       // кормим готовый номер в data-атрибуты ТОЛЬКО при валидном формате (чтобы не
       // бить IPQS по неполному вводу).
+      // Телефон скрыт — сниппету номер не отдаём, проверять нечего.
       const syncPhoneGuardData = () => {
-        if (socialsIti.isValidNumber()) {
+        if (!socialsPhoneHidden && socialsIti.isValidNumber()) {
           const { dialCode, iso2 } = socialsIti.getSelectedCountryData();
           phoneInput.dataset.pgE164 = `${dialCode}${phoneInput.value.replace(/\D/g, "")}`;
           phoneInput.dataset.pgCountry = (iso2 || "").toUpperCase();
@@ -583,6 +593,7 @@ formModals.forEach((modal) => {
 
       // Validating Phone input
       phoneInput.addEventListener("focusout", () => {
+        if (socialsPhoneHidden) return;
         syncPhoneGuardData(); // до того как сниппет прочтёт номер на blur
         validatePhoneNumber();
         // Формат прошёл — добиваем проверку занятости (раз за blur). Проверку IPQS
@@ -634,21 +645,29 @@ formModals.forEach((modal) => {
       // нет однозначного вердикта (или занято) — перехватываем переход, добиваем
       // проверки и пускаем дальше только если оба свободны/fail-open.
       formStepBtnNext.addEventListener("click", (e) => {
+        // Телефон скрыт — канал телефона не гейтим и не проверяем.
+        const phoneActive = !socialsPhoneHidden;
+        const phoneOk = () => !phoneActive || isPhoneFieldValid();
         // Формат ещё не прошёл — обычный гейт (disabled) и так держит кнопку.
-        if (!emailFormatGuardOk() || !socialsIti.isValidNumber()) return;
+        if (
+          !emailFormatGuardOk() ||
+          (phoneActive && !socialsIti.isValidNumber())
+        )
+          return;
 
         const eSt = getEmailStatus(currentEmail());
-        const pSt = getPhoneStatus(phoneE164());
-        const bothReady = eSt && !eSt.pending && pSt && !pSt.pending;
+        const pSt = phoneActive ? getPhoneStatus(phoneE164()) : null;
+        const bothReady =
+          eSt && !eSt.pending && (!phoneActive || (pSt && !pSt.pending));
 
         if (bothReady) {
           // Вердикты есть: пускаем дальше ТОЛЬКО если оба ок (иначе блок + алерт).
           // Телефон — полный гейт (формат → IPQS → занятость).
-          if (computeEmailValid() && isPhoneFieldValid()) return; // → штатный advance
+          if (computeEmailValid() && phoneOk()) return; // → штатный advance
           e.preventDefault();
           e.stopImmediatePropagation();
           isEmailValid = computeEmailValid();
-          isPhoneValid = isPhoneFieldValid();
+          isPhoneValid = phoneActive && isPhoneFieldValid();
           updateEmailAlert();
           updatePhoneAlert();
           updateNextButtonState();
@@ -658,18 +677,17 @@ formModals.forEach((modal) => {
         // Вердикта по одному из каналов нет — добиваем обе проверки и решаем в .then.
         e.preventDefault();
         e.stopImmediatePropagation();
-        Promise.all([
-          checkEmailAvailability(currentEmail()),
-          checkPhoneAvailability(phoneE164()),
-        ]).then(() => {
+        const tasks = [checkEmailAvailability(currentEmail())];
+        if (phoneActive) tasks.push(checkPhoneAvailability(phoneE164()));
+        Promise.all(tasks).then(() => {
           isEmailValid = computeEmailValid();
-          isPhoneValid = isPhoneFieldValid();
+          isPhoneValid = phoneActive && isPhoneFieldValid();
           updateEmailAlert();
           updatePhoneAlert();
           updateEmailAvailSpinner();
           updatePhoneAvailSpinner();
           updateNextButtonState();
-          if (computeEmailValid() && isPhoneFieldValid()) {
+          if (computeEmailValid() && phoneOk()) {
             formStepCount++;
             changingFormSteps(formStepCount);
             formStepBtnPrev.classList.remove("hidden");
@@ -692,6 +710,31 @@ formModals.forEach((modal) => {
           formStepBtnPrev.classList.add("hidden");
         });
       }
+
+      // | ПОЛЕ ТЕЛЕФОНА ДЛЯ ГЕО БЕЗ SMS-ПРОВАЙДЕРА ГБ (решение — itiTelInput.js)
+      // Прячем поле телефона: регистрация уйдёт type=email с phone="", кнопка
+      // шага 1 включается по одной почте, проверки телефона (занятость, IPQS)
+      // не запускаются. Игрок уже ввёл номер (в т.ч. автозаполнением) — поле
+      // не трогаем. Ошибка не должна ронять модуль: флаг ставим только после
+      // того, как поле скрыто, иначе форма остаётся как раньше.
+      const hideSocialsPhone = () => {
+        try {
+          if (socialsPhoneHidden) return;
+          if (phoneInput.value.trim() !== "") return;
+          formGroupPhone.classList.add("hidden");
+          phoneAlertEl?.classList.add("hidden");
+          delete phoneInput.dataset.pgE164;
+          delete phoneInput.dataset.pgCountry;
+          socialsPhoneHidden = true;
+          isPhoneValid = false;
+          updateNextButtonState();
+        } catch {}
+      };
+
+      if (isPhoneInputHidden()) hideSocialsPhone();
+      window.addEventListener("phoneInput:decided", (e) => {
+        if (e.detail?.state === "hidden") hideSocialsPhone();
+      });
 
       // Перерисовка текста алертов занятости при смене языка (у них нет
       // data-translate, штатный механизм переводов их не трогает). ОДИН observer
@@ -932,6 +975,9 @@ if (mainForm) {
         formData.phone = fullPhoneNumber;
       }
     }
+
+    // Поле телефона скрыто (гео без SMS-провайдера ГБ) — номер не отправляем.
+    if (socialsPhoneHidden) formData.phone = "";
 
     if (formStepCount === 1) {
       if (!step1btn.disabled) {
