@@ -1,7 +1,7 @@
 import gsap from "gsap";
 import horizontalLoop from "./marquee";
 import { Power1 } from "gsap";
-import { socialsIti } from "./itiTelInput.js";
+import { socialsIti, isPhoneInputHidden } from "./itiTelInput.js";
 import {
   getUrlParameter,
   removeUrlParameter,
@@ -162,7 +162,10 @@ export function setNewBonusBasedOnParams(currencyCode) {
     const phoneGroup = document.querySelector(".socials-form-group-phone");
 
     // Показываем единственный таб, заданный method-type (phone-only режим тоже = phone).
-    if (isPhoneOnlyMode || formTabParam === "phone") {
+    // Исключение: гео без SMS-провайдера ГБ, и hideSocialsPhoneTab уже переключил
+    // форму на Email — Phone обратно не возвращаем (иначе вкладка Phone при formTab=email).
+    const phoneSwitchedToEmail = isPhoneInputHidden() && formTab === "email";
+    if ((isPhoneOnlyMode || formTabParam === "phone") && !phoneSwitchedToEmail) {
       emailTabBtn.classList.add("hidden");
       emailTabBtn.classList.remove("active");
       phoneTabBtn.classList.remove("hidden");
@@ -814,6 +817,60 @@ formModals.forEach((modal) => {
       checkboxInput.addEventListener("change", recalcStep2Btn);
     }
   }
+});
+
+// | ВКЛАДКА PHONE ДЛЯ ГЕО БЕЗ SMS-ПРОВАЙДЕРА ГБ (решение — itiTelInput.js)
+// Прячем вкладку Phone; если была выбрана она (method-type=phone или isPhoneOnlyMode),
+// переключаемся на Email тем же кликом по вкладке, что и игрок: тот же сброс
+// телефона, пересчёт кнопки и смена групп полей. Регистрация уйдёт type=email.
+// Ошибка не должна ронять модуль: вкладки остаются как есть, Phone прячем
+// только после успешного переключения на Email (проверяем по DOM). Не вышло —
+// возвращаем Phone вручную, без повторного клика через тот же обработчик.
+// setNewBonusBasedOnParams (через 500 мс после старта) Phone обратно не показывает.
+const restoreSocialsPhoneTab = (phoneTab, emailTab) => {
+  formTab = "phone";
+  emailTab.classList.remove("active");
+  emailTab.classList.add("hidden");
+  phoneTab.classList.remove("hidden");
+  phoneTab.classList.add("active");
+  document.querySelector(".socials-form-group-email")?.classList.remove("active");
+  document.querySelector(".socials-form-group-phone")?.classList.add("active");
+};
+
+const hideSocialsPhoneTab = () => {
+  try {
+    const phoneTab = document.querySelector(
+      ".socials-form-type-btn[data-tab='phone']",
+    );
+    const emailTab = document.querySelector(
+      ".socials-form-type-btn[data-tab='email']",
+    );
+    if (!phoneTab || !emailTab) return;
+    if (formTab === "phone") {
+      emailTab.classList.remove("hidden");
+      emailTab.click();
+      const switched =
+        formTab === "email" &&
+        document
+          .querySelector(".socials-form-group-email")
+          ?.classList.contains("active");
+      if (!switched) {
+        restoreSocialsPhoneTab(phoneTab, emailTab);
+        return;
+      }
+      document
+        .querySelector(".socials-form-group-email")
+        ?.classList.remove("hidden");
+    }
+    phoneTab.classList.add("hidden");
+    phoneTab.classList.remove("active");
+    syncFormTabsInteractivity();
+  } catch {}
+};
+
+if (isPhoneInputHidden()) hideSocialsPhoneTab();
+window.addEventListener("phoneInput:decided", (e) => {
+  if (e.detail?.state === "hidden") hideSocialsPhoneTab();
 });
 
 const mainForm = document.querySelector(".socials-form");
