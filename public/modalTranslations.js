@@ -2126,7 +2126,7 @@ export const modalTranslations = {
     tabEmail: "Netfang",
     tabPhone: "Sími",
     tabSocial: "Samfélagsmiðlar",
-    tabOneClick: "Einn smellur",
+    tabOneClick: "1 smellur",
     yourCurrency: "Gjaldmiðillinn þinn",
     yourWelcomeBonus: "Kynningarbónusinn þinn",
     havePromoCode: "Ég er með kynningarkóða",
