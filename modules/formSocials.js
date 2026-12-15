@@ -45,6 +45,19 @@ const isPhoneOnlyMode =
       document.documentElement.lang ||
       "en",
   );
+  // Гонка: почту ввели и ушли из поля (blur) до загрузки сниппета — его слушатели
+  // не сработали, проверка не стартовала и кнопка шага 1 висит disabled.
+  // После загрузки перепривязываем и проверяем уже заполненное поле почты регистрации
+  // (не в фокусе — иначе ошибка мигнёт посреди ввода, такое поле проверится на blur).
+  s.addEventListener("load", () => {
+    try {
+      const eg = window.EmailGuard;
+      if (!eg) return;
+      eg.rescan?.();
+      const f = document.querySelector(".socials-form-group-email .email-input");
+      if (f && f.value && f !== document.activeElement) eg.verify?.(f);
+    } catch {}
+  });
   document.head.appendChild(s);
 })();
 
@@ -64,6 +77,24 @@ const isPhoneOnlyMode =
   s.setAttribute("data-pg-phone-selector", "[data-pg='phone']");
   const lang = localStorage.getItem("preferredLanguage");
   if (lang) s.setAttribute("data-pg-lang", lang);
+  // Гонка: номер ввели и ушли из поля (blur) до загрузки сниппета — проверка IPQS
+  // не стартовала и кнопка шага 1 висит disabled. После загрузки перепривязываем и
+  // проверяем валидный номер, если поле не в фокусе и проверки ещё не было.
+  s.addEventListener("load", () => {
+    try {
+      const pg = window.PhoneGuard;
+      if (!pg) return;
+      pg.rescan?.();
+      const f = document.querySelector("[data-pg='phone']");
+      if (
+        f &&
+        f.dataset.pgE164 &&
+        f !== document.activeElement &&
+        pg.isPending?.(f)
+      )
+        pg.verify?.(f);
+    } catch {}
+  });
   document.head.appendChild(s);
 })();
 
