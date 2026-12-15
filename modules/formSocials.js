@@ -34,7 +34,19 @@ import {
   s.defer = true;
   s.setAttribute("data-eg-loader", "");
   s.setAttribute("data-eg-debug", "false");
-  s.addEventListener("load", () => window.EmailGuard?.rescan?.());
+  // Гонка: почту ввели и ушли из поля (blur) до загрузки сниппета — его слушатели
+  // не сработали, проверка не стартовала и кнопка шага 1 висит disabled.
+  // После загрузки перепривязываем и проверяем уже заполненное поле почты регистрации
+  // (не в фокусе — иначе ошибка мигнёт посреди ввода, такое поле проверится на blur).
+  s.addEventListener("load", () => {
+    try {
+      const eg = window.EmailGuard;
+      if (!eg) return;
+      eg.rescan?.();
+      const f = document.querySelector(".socials-form-group-email .email-input");
+      if (f && f.value && f !== document.activeElement) eg.verify?.(f);
+    } catch {}
+  });
   document.head.appendChild(s);
 })();
 
@@ -54,7 +66,24 @@ import {
   s.setAttribute("data-pg-phone-selector", "[data-pg='phone']");
   const pgLang = localStorage.getItem("preferredLanguage");
   if (pgLang) s.setAttribute("data-pg-lang", pgLang);
-  s.addEventListener("load", () => window.PhoneGuard?.rescan?.());
+  // Гонка: номер ввели и ушли из поля (blur) до загрузки сниппета — проверка IPQS
+  // не стартовала и кнопка шага 1 висит disabled. После загрузки перепривязываем и
+  // проверяем валидный номер, если поле не в фокусе и проверки ещё не было.
+  s.addEventListener("load", () => {
+    try {
+      const pg = window.PhoneGuard;
+      if (!pg) return;
+      pg.rescan?.();
+      const f = document.querySelector("[data-pg='phone']");
+      if (
+        f &&
+        f.dataset.pgE164 &&
+        f !== document.activeElement &&
+        pg.isPending?.(f)
+      )
+        pg.verify?.(f);
+    } catch {}
+  });
   document.head.appendChild(s);
 })();
 
