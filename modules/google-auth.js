@@ -3,10 +3,6 @@ import { getUrlParameter, getTestUserParams } from "./params";
 import { goToRegister, addRegTestAction } from "./regTest";
 
 // One-tap google auth
-let currencyStoredData = localStorage.getItem("currencyData");
-let currencyData = JSON.parse(currencyStoredData);
-let currency = currencyData.abbr;
-const promocode = getUrlParameter("promocode");
 const lang = localStorage.getItem("preferredLanguage");
 const cid = getUrlParameter("cid");
 const partner = getUrlParameter("partner");
@@ -42,7 +38,7 @@ if (document.readyState === "complete") scheduleGsi();
 else window.addEventListener("load", scheduleGsi, { once: true });
 
 function handleCredentialResponse() {
-  goToRegister(`https://${newDomain}/api/register?env=prod&type=google&currency=${currency}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`);
+  goToRegister(`https://${newDomain}/api/login?type=google&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`);
 }
 
 addRegTestAction("Google", handleCredentialResponse);

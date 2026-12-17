@@ -5387,7 +5387,7 @@
                         data-modal-translate="promoApplied"
                         class="text-xs font-bold tracking-tight"
                       >
-                        Promocode applied
+                        Have a promo code?
                       </p>
                       <!-- <input
                         disabled
@@ -5442,7 +5442,7 @@
                       data-modal-translate="bonusName"
                       class="pomocode-text pomocode-text-1"
                     >
-                      WELCOME CASINO BONUS
+                      PROMO CODE FOR YOUR ACCOUNT
                     </p>
                   </div>
                   <div
@@ -5453,7 +5453,7 @@
                       data-modal-translate="bonusSubtext"
                       class="pomocode-text pomocode-text-1"
                     >
-                      <span class="bonus-sum-wager"
+                      IN THE “BONUSES” SECTION<span class="bonus-sum-wager hidden"
                         >(<span class="bonus-sum-wager-amount">20</span>x
                         wager)</span
                       >
@@ -5469,7 +5469,7 @@
                       data-modal-translate="signUpEasySteps"
                       class="text-[24px] font-bold tracking-tight"
                     >
-                      Sign Up in 3 Easy Steps
+                      Welcome back to GoldBet!
                     </p>
                     <p
                       class="font-montserrat relative mx-auto inline-block max-w-[270px] text-[15px] font-normal leading-[160%] tracking-tight"
@@ -5494,7 +5494,7 @@
                         />
                       </svg>
                       <span data-modal-translate="completeToClaimGift"
-                        >Complete them to claim your gift.</span
+                        >Log in to your account to continue.</span
                       >
                       <svg
                         class="red-arrow absolute bottom-0 right-[110%]"
@@ -5534,7 +5534,7 @@
                       <span
                         data-modal-translate="signUpWithFacebook"
                         class="pointer-events-none text-lg font-bold tracking-tight"
-                        >Sign Up with Facebook</span
+                        >Log in with Facebook</span
                       >
                     </a> -->
                     <a
@@ -5552,7 +5552,7 @@
                       <span
                         data-modal-translate="signUpWithGoogle"
                         class="pointer-events-none text-lg font-bold tracking-tight text-[#0f0f0f]"
-                        >Sign Up with Google</span
+                        >Log in with Google</span
                       >
                     </a>
                   </div>
@@ -5584,7 +5584,7 @@
                       <span
                         data-modal-translate="signUpWithEmail"
                         class="sign-up-text-dynamic pointer-events-none hidden text-lg font-bold tracking-tight text-[#f0f0f0] transition-colors group-hover:text-[#FAD303]"
-                        >Sign-Up with E-Mail</span
+                        >Log in with your Email</span
                       >
                     </div>
                     <div
@@ -5718,7 +5718,7 @@
                     disabled
                     class="form-step-btn form-step-btn-1 btn-disabled form-step-btn-next mt-[15px] grid w-full cursor-pointer grid-cols-[1fr_auto] gap-1 rounded-2xl bg-[#F4FD2B] px-[14px] py-5 text-center text-lg font-bold tracking-tight text-[#0f0f0f]"
                   >
-                    <span data-modal-translate="signUpBtn">Sign Up</span>
+                    <span data-modal-translate="loginBtn">Log In</span>
                     <svg
                       class="pointer-events-none rtl:rotate-180"
                       width="24"
@@ -5748,14 +5748,13 @@
                       class="text-[24px] font-bold tracking-tight"
                     >
                       One Last Step <br />
-                      to Claim Your Bonus
+                      to Log In to Your Account
                     </p>
                     <p
                       data-modal-translate="step2Subtitle"
                       class="font-montserrat text-[15px] font-normal leading-[160%] tracking-tight"
                     >
-                      Create a password and select <br />
-                      your account currency.
+                      Enter the password for your account.
                     </p>
                   </div>
                   <!-- inputs -->
@@ -5804,482 +5803,6 @@
                       At least 6 characters.
                     </div>
                   </div>
-                  <!-- Currency -->
-                  <div class="form-currency relative mt-[15px]">
-                    <input
-                      class="currency-input"
-                      name="currency"
-                      type="hidden"
-                      value="USD"
-                    />
-                    <div
-                      class="form-currency-btn grid cursor-pointer grid-cols-[1fr_auto] items-center gap-2 rounded-2xl border-2 border-white bg-[#021816] px-3 py-2 transition-all hover:bg-[#042925]"
-                    >
-                      <div>
-                        <p
-                          data-modal-translate="currency"
-                          class="text-xs font-bold leading-none"
-                        >
-                          Currency
-                        </p>
-                        <div class="mt-[6px] flex items-center gap-2">
-                          <img
-                            class="main-currency-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/usd.svg"
-                            alt="USD"
-                          />
-                          <span
-                            class="main-currency-name text-lg font-bold text-white"
-                            >US Dollar</span
-                          >
-                        </div>
-                      </div>
-                      <div
-                        class="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5"
-                      >
-                        <svg
-                          width="24"
-                          height="24"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          xmlns="http://www.w3.org/2000/svg"
-                        >
-                          <path
-                            d="M6 9L12 15L18 9"
-                            stroke="#F0F0F0"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                          />
-                        </svg>
-                      </div>
-                    </div>
-                    <div
-                      class="form-currency-dropdown invisible absolute left-0 top-[105%] z-40 w-full overflow-hidden rounded-2xl border-2 border-white opacity-0 [&.active]:visible [&.active]:opacity-100"
-                    >
-                      <ul>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/eur.svg"
-                            alt="EUR"
-                          />
-                          <span class="currency-item-name">Euro</span>
-                          <div>
-                            <span class="currency-item-symbol">€</span>
-                            |
-                            <span class="currency-item-abbr">EUR</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/usd.svg"
-                            alt="USD"
-                          />
-                          <span class="currency-item-name">US Dollar</span>
-                          <div>
-                            <span class="currency-item-symbol">$</span>
-                            |
-                            <span class="currency-item-abbr">USD</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/kzt.svg"
-                            alt="KZT"
-                          />
-                          <span class="currency-item-name"
-                            >Kazakhstani Tenge</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">₸</span>
-                            |
-                            <span class="currency-item-abbr">KZT</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/try.svg"
-                            alt="TRY"
-                          />
-                          <span class="currency-item-name">Turkish Lira</span>
-                          <div>
-                            <span class="currency-item-symbol">₺</span>
-                            |
-                            <span class="currency-item-abbr">TRY</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/azn.svg"
-                            alt="AZN"
-                          />
-                          <span class="currency-item-name"
-                            >Azerbaijani Manat</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">₼</span>
-                            |
-                            <span class="currency-item-abbr">AZN</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/uzs.svg"
-                            alt="UZS"
-                          />
-                          <span class="currency-item-name"
-                            >Uzbekistani Som</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">SO’M</span>
-                            |
-                            <span class="currency-item-abbr">UZS</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/uah.svg"
-                            alt="UAH"
-                          />
-                          <span class="currency-item-name"
-                            >Ukrainian Hryvnia</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">₴</span>
-                            |
-                            <span class="currency-item-abbr">UAH</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/kgs.svg"
-                            alt="KGS"
-                          />
-                          <span class="currency-item-name"
-                            >Kyrgyzstani Som</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">с</span>
-                            |
-                            <span class="currency-item-abbr">KGS</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/brl.svg"
-                            alt="BRL"
-                          />
-                          <span class="currency-item-name">Brazilian real</span>
-                          <div>
-                            <span class="currency-item-symbol">R$</span>
-                            |
-                            <span class="currency-item-abbr">BRL</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/ars.svg"
-                            alt="ARS"
-                          />
-                          <span class="currency-item-name">Argentine Peso</span>
-                          <div>
-                            <span class="currency-item-symbol">$</span>
-                            |
-                            <span class="currency-item-abbr">ARS</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/aud.svg"
-                            alt="AUD"
-                          />
-                          <span class="currency-item-name"
-                            >Australian Dollar</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">AU$</span>
-                            |
-                            <span class="currency-item-abbr">AUD</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/bdt.svg"
-                            alt="BDT"
-                          />
-                          <span class="currency-item-name"
-                            >Bangladeshi Taka</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">৳</span>
-                            |
-                            <span class="currency-item-abbr">BDT</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/cad.svg"
-                            alt="CAD"
-                          />
-                          <span class="currency-item-name"
-                            >Canadian Dollar</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">$</span>
-                            |
-                            <span class="currency-item-abbr">CAD</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/inr.svg"
-                            alt="INR"
-                          />
-                          <span class="currency-item-name">Indian Rupee</span>
-                          <div>
-                            <span class="currency-item-symbol">₹</span>
-                            |
-                            <span class="currency-item-abbr">INR</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/nzd.svg"
-                            alt="NZD"
-                          />
-                          <span class="currency-item-name"
-                            >New Zealand Dollar</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">NZ$</span>
-                            |
-                            <span class="currency-item-abbr">NZD</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/ron.svg"
-                            alt="RON"
-                          />
-                          <span class="currency-item-name">Romanian Leu</span>
-                          <div>
-                            <span class="currency-item-symbol">lei</span>
-                            |
-                            <span class="currency-item-abbr">RON</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/dkk.svg"
-                            alt="DKK"
-                          />
-                          <span class="currency-item-name">Danish Krone</span>
-                          <div>
-                            <span class="currency-item-symbol">kr</span>
-                            |
-                            <span class="currency-item-abbr">DKK</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/huf.svg"
-                            alt="HUF"
-                          />
-                          <span class="currency-item-name"
-                            >Hungarian Forint</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">Ft</span>
-                            |
-                            <span class="currency-item-abbr">HUF</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/czk.svg"
-                            alt="CZK"
-                          />
-                          <span class="currency-item-name">Czech Koruna</span>
-                          <div>
-                            <span class="currency-item-symbol">Kč</span>
-                            |
-                            <span class="currency-item-abbr">CZK</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/chf.svg"
-                            alt="CHF"
-                          />
-                          <span class="currency-item-name">Swiss Franc</span>
-                          <div>
-                            <span class="currency-item-symbol">CHF</span>
-                            |
-                            <span class="currency-item-abbr">CHF</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/pln.svg"
-                            alt="PLN"
-                          />
-                          <span class="currency-item-name">Polish Zloty</span>
-                          <div>
-                            <span class="currency-item-symbol">zł</span>
-                            |
-                            <span class="currency-item-abbr">PLN</span>
-                          </div>
-                        </li>
-                        <li
-                          class="grid cursor-pointer grid-cols-[auto_1fr_auto] gap-2 border-b border-white/20 bg-[#021816] p-3 text-base font-bold transition-all hover:bg-[#042925] [&.active]:bg-[#08453f]"
-                        >
-                          <img
-                            class="currency-item-icon"
-                            width="24"
-                            height="24"
-                            src="/img/currencies/zar.svg"
-                            alt="ZAR"
-                          />
-                          <span class="currency-item-name"
-                            >South African Rand</span
-                          >
-                          <div>
-                            <span class="currency-item-symbol">R</span>
-                            |
-                            <span class="currency-item-abbr">ZAR</span>
-                          </div>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                  <!-- Terms and Conditions -->
-                  <label
-                    class="checkbox terms-modal-btn mt-[15px] block cursor-pointer"
-                  >
-                    <input
-                      checked
-                      type="checkbox"
-                      class="checkbox-input absolute opacity-0"
-                    />
-                    <span
-                      data-modal-translate="terms"
-                      class="checkbox-content relative block pl-7 text-sm font-bold leading-tight text-[#8a95c1] rtl:pl-0 rtl:pr-7"
-                    >
-                      I agree to the
-                      <a
-                        class="text-[#f0f0f0] underline underline-offset-2"
-                        href="#"
-                        >Terms and Conditions</a
-                      ></span
-                    >
-                  </label>
                   <!-- Step Button -->
                   <button
                     disabled
@@ -6356,91 +5879,10 @@
                         r="70"
                       ></circle>
                     </svg>
-                    <span data-modal-translate="startPlaying"
-                      >Start Playing</span
-                    >
+                    <span data-modal-translate="startPlaying">Enter the game</span>
                   </button>
                 </div>
               </div>
-              <span data-modal-translate="alreadyHaveAnAccount"
-                >Already have an account?</span
-              >
-              <a
-                href="#"
-                class="login-btn mt-[15px] grid w-full cursor-pointer grid-cols-[1fr_auto] gap-1 rounded-2xl bg-[#F4FD2B] px-[14px] py-5 text-center text-lg font-bold tracking-tight text-[#0f0f0f]"
-              >
-                <svg
-                  class="login-loading-icon mx-auto h-6 w-6"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 200 200"
-                >
-                  <radialgradient
-                    id="loginGrad"
-                    cx=".66"
-                    fx=".66"
-                    cy=".3125"
-                    fy=".3125"
-                    gradientTransform="scale(1.5)"
-                  >
-                    <stop offset="0" stop-color="#1A020B"></stop>
-                    <stop
-                      offset=".3"
-                      stop-color="#1A020B"
-                      stop-opacity=".9"
-                    ></stop>
-                    <stop
-                      offset=".6"
-                      stop-color="#1A020B"
-                      stop-opacity=".6"
-                    ></stop>
-                    <stop
-                      offset=".8"
-                      stop-color="#1A020B"
-                      stop-opacity=".3"
-                    ></stop>
-                    <stop
-                      offset="1"
-                      stop-color="#1A020B"
-                      stop-opacity="0"
-                    ></stop>
-                  </radialgradient>
-                  <circle
-                    transform-origin="center"
-                    fill="none"
-                    stroke="url(#loginGrad)"
-                    stroke-width="26"
-                    stroke-linecap="round"
-                    stroke-dasharray="200 1000"
-                    stroke-dashoffset="0"
-                    cx="100"
-                    cy="100"
-                    r="70"
-                  >
-                    <animatetransform
-                      type="rotate"
-                      attributeName="transform"
-                      calcMode="spline"
-                      dur="2"
-                      values="360;0"
-                      keyTimes="0;1"
-                      keySplines="0 0 1 1"
-                      repeatCount="indefinite"
-                    ></animatetransform>
-                  </circle>
-                  <circle
-                    transform-origin="center"
-                    fill="none"
-                    opacity=".2"
-                    stroke="#1A020B"
-                    stroke-width="26"
-                    stroke-linecap="round"
-                    cx="100"
-                    cy="100"
-                    r="70"
-                  ></circle>
-                </svg>
-                <span data-modal-translate="loginBtn">Log In</span>
-              </a>
             </form>
           </div>
         </div>

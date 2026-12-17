@@ -11,102 +11,16 @@ import {
 import { goToRegister } from "./regTest.js";
 import { hiddenSelect } from "./hiddenSelect.js";
 import { newDomain } from "./fetchingDomain.js";
-import { checkTir1CurrencyMatch } from "./modalCurrency.js";
 import { geoData } from "./geoLocation.js";
 import {
   checkPhoneAvailability,
   getPhoneStatus,
-  phoneTakenMessage,
 } from "./phoneAvailability.js";
 import {
   checkEmailAvailability,
   getEmailStatus,
   normalizeEmail,
-  emailTakenMessage,
 } from "./emailAvailability.js";
-
-// | EMAIL-GUARD (typo-correction + Zeruh deliverability). Disposable-проверка
-// теперь полностью на стороне Zeruh, поэтому локальный disposableEmail больше
-// не используется. Подробности — в EMAIL_GUARD.md / EMAIL_GUARD_INTEGRATION.md.
-(function loadEmailGuard() {
-  if (window.EmailGuard || document.querySelector("script[data-eg-loader]"))
-    return;
-  const s = document.createElement("script");
-  s.src = "/email-guard.js?v=1.0.9";
-  s.defer = true;
-  s.setAttribute("data-eg-loader", "");
-  const lang = localStorage.getItem("preferredLanguage");
-  if (lang) s.setAttribute("data-eg-lang", lang);
-  // Гонка: почту ввели и ушли из поля (blur) до загрузки сниппета — его слушатели
-  // не сработали, проверка не стартовала и кнопка шага 1 висит disabled.
-  // После загрузки перепривязываем и проверяем уже заполненное поле почты регистрации
-  // (не в фокусе — иначе ошибка мигнёт посреди ввода, такое поле проверится на blur).
-  s.addEventListener("load", () => {
-    try {
-      const eg = window.EmailGuard;
-      if (!eg) return;
-      eg.rescan?.();
-      const f = document.querySelector(".socials-form-group-email .email-input");
-      if (f && f.value && f !== document.activeElement) eg.verify?.(f);
-    } catch {}
-  });
-  document.head.appendChild(s);
-})();
-
-// | PHONE-GUARD (IPQS valid/active, fail-open). Третий, отдельный телефонный
-// сигнал — РЯДОМ с занятостью (phoneAvailability), не вместо. Гейт телефона:
-// формат → IPQS → занятость. Подробности — в ipqs/LANDING_INTEGRATION.md (§6.2).
-// Скоуп-селектор обязателен: на ленде есть второе input (auth, type="tel"),
-// а телефон соцформы — type="phone"; цепляемся ТОЛЬКО к data-pg="phone".
-(function loadPhoneGuard() {
-  if (window.PhoneGuard || document.querySelector("script[data-pg-loader]"))
-    return;
-  const s = document.createElement("script");
-  s.src = "/phone-guard.js?v=1.0.1";
-  s.defer = true;
-  s.setAttribute("data-pg-loader", "");
-  s.setAttribute("data-pg-debug", "false");
-  s.setAttribute("data-pg-phone-selector", "[data-pg='phone']");
-  const lang = localStorage.getItem("preferredLanguage");
-  if (lang) s.setAttribute("data-pg-lang", lang);
-  // Гонка: номер ввели и ушли из поля (blur) до загрузки сниппета — проверка IPQS
-  // не стартовала и кнопка шага 1 висит disabled. После загрузки перепривязываем и
-  // проверяем валидный номер, если поле не в фокусе и проверки ещё не было.
-  s.addEventListener("load", () => {
-    try {
-      const pg = window.PhoneGuard;
-      if (!pg) return;
-      pg.rescan?.();
-      const f = document.querySelector("[data-pg='phone']");
-      if (
-        f &&
-        f.dataset.pgE164 &&
-        f !== document.activeElement &&
-        pg.isPending?.(f)
-      )
-        pg.verify?.(f);
-    } catch {}
-  });
-  document.head.appendChild(s);
-})();
-
-// Тег-строка качества почты для register-редиректа (&email_status=…&email_flags=…).
-// Если сниппет не загрузился / почта не проверялась — пустая строка (fail-open).
-const egTags = () => window.EmailGuard?.tags?.() || "";
-
-// Почта валидна, если: сниппет не загрузился (fail-open) ИЛИ Zeruh её подтвердил.
-const egEmailOk = (field) =>
-  !window.EmailGuard?.isValid || window.EmailGuard.isValid(field);
-
-// Zeruh ещё проверяет почту (формат-ок, вердикта нет) → красным не красим.
-const egEmailPending = (field) =>
-  !!window.EmailGuard?.isPending && window.EmailGuard.isPending(field);
-
-// Zeruh забраковал почту (недоставляемая/невалидная) → красим красным.
-const egEmailBlocked = (field) => {
-  const st = field.getAttribute("data-eg-state");
-  return st === "blocked" || st === "invalid";
-};
 
 const PHONE_ONLY_COUNTRIES = [];
 const hideEmail = false;
@@ -316,15 +230,6 @@ const changingFormSteps = (stepCount) => {
     }
   });
 
-  // Кнопка «Log In» и подпись над ней — только на первом шаге
-  const isFirstStep = stepCount === 1;
-  document
-    .querySelector(".login-btn")
-    ?.classList.toggle("hidden", !isFirstStep);
-  document
-    .querySelector('[data-modal-translate="alreadyHaveAnAccount"]')
-    ?.classList.toggle("hidden", !isFirstStep);
-
   focusFirstField(stepCount);
 };
 changingFormSteps(formStepCount);
@@ -383,123 +288,56 @@ formModals.forEach((modal) => {
       );
       const emalInput = formGroupEmail.querySelector(".email-input");
 
-      // Email-Guard: пометить поле для сниппета и кнопку как backstop-гейт.
-      emalInput.setAttribute("data-eg", "email");
-      formStepBtnNext.setAttribute("data-eg", "gate");
-
-      // | ПРОВЕРКА ЗАНЯТОСТИ ПОЧТЫ (после формата + Zeruh, fail-open).
+      // | ПРОВЕРКА СУЩЕСТВОВАНИЯ ПОЧТЫ В ГБ (check-available, fail-open).
+      // Ленд для входа: available:false (почта есть) → шаг 2 (пароль),
+      // available:true (почты нет) → редирект на регистрацию на проде,
+      // ошибка/таймаут → шаг 2 (вход).
       const currentEmail = () => normalizeEmail(emalInput.value);
-      const emailAlertEl = formStep1.querySelector(".socials-email-alert");
       const emailSpinnerEl = formStep1.querySelector(".socials-email-spinner");
+      const isEmailFormatValid = () => emailRegEx.test(emalInput.value.trim());
 
-      // Спиннер занятости почты: показываем, пока запрос в полёте.
       const updateEmailSpinner = () => {
         if (!emailSpinnerEl) return;
         const st = getEmailStatus(currentEmail());
-        const checking =
-          emailRegEx.test(emalInput.value.trim()) &&
-          egEmailOk(emalInput) &&
-          !!st &&
-          st.pending;
-        emailSpinnerEl.classList.toggle("hidden", !checking);
+        emailSpinnerEl.classList.toggle(
+          "hidden",
+          !(isEmailFormatValid() && !!st && st.pending),
+        );
       };
 
-      // Поле почты валидно: синтаксис + Zeruh + вердикт занятости (fail-open).
-      const isEmailFieldValid = () => {
-        if (!emailRegEx.test(emalInput.value.trim()) || !egEmailOk(emalInput))
-          return false;
-        const st = getEmailStatus(currentEmail());
-        if (!st || st.pending) return false; // ждём вердикт занятости
-        if (st.errored) return true; // fail-open
-        return st.available === true; // занято → false
-      };
-
-      // Цвет поля почты по вердикту (зовётся на blur и на приход асинхронных
-      // вердиктов — НЕ во время набора, иначе краснело бы на неполном вводе):
-      //   формат невалиден      → красный + X-иконка + тултип "Wrong email"
-      //   Zeruh забраковал/занято → красный (рамка+текст; сообщение даёт хинт/алерт)
-      //   формат-ок, вердикт летит → нейтрально (крутится проверка)
-      //   всё прошло / fail-open  → зелёный
+      // Цвет поля почты только по формату (зовётся на blur, НЕ во время набора).
       const updateEmailColor = () => {
         const icon = formGroupEmail.querySelector(".not-valid-icon");
-        const set = (state) => {
-          formGroupEmail.classList.toggle("valid", state === "valid");
-          formGroupEmail.classList.toggle("not-valid", state === "format");
-          formGroupEmail.classList.toggle("eg-bad", state === "bad");
-          icon.classList.toggle("hidden", state !== "format");
-        };
         const v = emalInput.value.trim();
-        if (v === "") return set("none");
-        if (!emailRegEx.test(v)) return set("format");
-        if (egEmailPending(emalInput)) return set("none");
-        if (egEmailBlocked(emalInput)) return set("bad");
-        const st = getEmailStatus(currentEmail());
-        if (!st || st.pending) return set("none");
-        if (!st.errored && st.available === false) return set("bad"); // занято
-        return set("valid");
+        const state = v === "" ? "none" : emailRegEx.test(v) ? "valid" : "format";
+        formGroupEmail.classList.toggle("valid", state === "valid");
+        formGroupEmail.classList.toggle("not-valid", state === "format");
+        formGroupEmail.classList.remove("eg-bad");
+        icon?.classList.toggle("hidden", state !== "format");
       };
 
-      const updateEmailAlert = () => {
-        const st = getEmailStatus(currentEmail());
-        const taken =
-          emailRegEx.test(emalInput.value.trim()) &&
-          egEmailOk(emalInput) &&
-          st &&
-          !st.pending &&
-          !st.errored &&
-          st.available === false;
-        if (emailAlertEl) {
-          emailAlertEl.textContent = taken
-            ? emailTakenMessage(document.documentElement.lang || "en")
-            : "";
-          emailAlertEl.classList.toggle("hidden", !taken);
-        }
-      };
-
-      // Запустить проверку занятости только когда формат и Zeruh уже ок.
+      // Заранее запрашиваем проверку на blur, чтобы клик по кнопке не ждал.
       const maybeCheckEmail = () => {
-        if (!emailRegEx.test(emalInput.value.trim()) || !egEmailOk(emalInput))
-          return;
-        checkEmailAvailability(currentEmail()).then(() => {
-          if (formTab === "email") {
-            formStepBtnNext.disabled = !isEmailFieldValid();
-            updateEmailAlert();
-            updateEmailColor();
-          }
-          updateEmailSpinner();
-        });
+        if (!isEmailFormatValid()) return;
+        checkEmailAvailability(currentEmail()).then(updateEmailSpinner);
         updateEmailSpinner();
       };
 
-      // Полная валидация на blur: синтаксис ок + вердикт Zeruh (или fail-open).
-      // Пока вердикта нет — egEmailOk вернёт false и кнопка останется выключенной.
       const recalcEmailBtn = () => {
-        if (emalInput.value.match(emailRegEx)) {
-          // Формат + Zeruh ок → запускаем проверку занятости и гейтим по ней.
-          maybeCheckEmail();
-          formStepBtnNext.disabled = !isEmailFieldValid();
-          updateEmailAlert();
-        } else {
-          formStepBtnNext.disabled = true;
-        }
-        updateEmailColor(); // цвет/иконка/тултип — единая точка по вердикту
+        formStepBtnNext.disabled = !isEmailFormatValid();
       };
 
-      emalInput.addEventListener("focusout", recalcEmailBtn);
-
-      emalInput.addEventListener("input", () => {
-        // Во время ввода ошибку/успех не показываем — поле нейтральное; держим
-        // кнопку выключенной, пока свежая почта не пройдёт Zeruh + занятость.
-        formGroupEmail.classList.remove("not-valid", "eg-bad", "valid");
-        formGroupEmail.querySelector(".not-valid-icon").classList.add("hidden");
-        updateEmailAlert();
-        updateEmailSpinner();
-        formStepBtnNext.disabled = !isEmailFieldValid();
+      emalInput.addEventListener("focusout", () => {
+        recalcEmailBtn();
+        maybeCheckEmail();
+        updateEmailColor();
       });
 
-      // Асинхронный вердикт Zeruh пришёл — пересчитать кнопку.
-      emalInput.addEventListener("emailguard:result", () => {
-        if (formTab === "email") recalcEmailBtn();
+      emalInput.addEventListener("input", () => {
+        formGroupEmail.classList.remove("not-valid", "eg-bad", "valid");
+        formGroupEmail.querySelector(".not-valid-icon")?.classList.add("hidden");
+        updateEmailSpinner();
+        recalcEmailBtn();
       });
 
       // Phone validation
@@ -508,252 +346,157 @@ formModals.forEach((modal) => {
       );
       const phoneInput = formGroupPhone.querySelector(".phone-input");
 
-      // Phone-Guard: пометить поле для сниппета (IPQS attach по data-pg="phone").
-      phoneInput.setAttribute("data-pg", "phone");
-
-      // | ПРОВЕРКА ЗАНЯТОСТИ ТЕЛЕФОНА (после валидного формата, fail-open).
+      // | ПРОВЕРКА СУЩЕСТВОВАНИЯ ТЕЛЕФОНА В ГБ (check-available, fail-open).
       const phoneE164 = () =>
         `+${socialsIti.getSelectedCountryData().dialCode}${phoneInput.value.replace(/\D/g, "")}`;
-      const phoneAlertEl = formStep1.querySelector(".socials-phone-alert");
       const phoneSpinnerEl = formStep1.querySelector(".socials-phone-spinner");
 
-      // | IPQS PHONE-GUARD (реальность/живость номера, fail-open).
-      // separateDialCode → код страны вне инпута, сниппет сам e164 не соберёт:
-      // ленд кладёт готовый номер (цифры без "+") + страну в data-атрибуты поля,
-      // ТОЛЬКО при валидном формате (чтобы не бить IPQS по неполному вводу).
-      const syncPhoneGuardData = () => {
-        if (socialsIti.isValidNumber()) {
-          const { dialCode, iso2 } = socialsIti.getSelectedCountryData();
-          phoneInput.dataset.pgE164 = `${dialCode}${phoneInput.value.replace(/\D/g, "")}`;
-          phoneInput.dataset.pgCountry = (iso2 || "").toUpperCase();
-        } else {
-          delete phoneInput.dataset.pgE164;
-          delete phoneInput.dataset.pgCountry;
-        }
-      };
-      // Флаг «IPQS-запрос в полёте» — ставится на blur, снимается на вердикте.
-      // НЕ завязывать спиннер на isPending: он true уже во время ввода (§5).
-      let isIpqsChecking = false;
-
-      // Свежесть вердикта IPQS отслеживаем САМИ: сниппет на re-paste того же
-      // номера НЕ сбрасывает свой внутренний _pgChecked (сбрасывает только на
-      // blur), из-за чего его isPending() врёт (false), а isValid() отдаёт
-      // устаревший «ok». Поэтому доверяем вердикту, только если он подтверждён
-      // через phoneguard:result ИМЕННО для текущего e164. Сбрасываем на любое
-      // изменение номера (input/paste/countrychange).
-      let ipqsVerifiedKey = null;
-      const phoneGuardFresh = () => ipqsVerifiedKey === phoneE164();
-      // Номер прошёл IPQS и не плохой (нет сниппета → fail-open).
-      const phoneGuardOk = () =>
-        !window.PhoneGuard ||
-        (phoneGuardFresh() && window.PhoneGuard.isValid(phoneInput));
-
-      // Спиннер телефона: показываем, пока летит IPQS ИЛИ проверка занятости.
       const updatePhoneSpinner = () => {
         if (!phoneSpinnerEl) return;
         const st = getPhoneStatus(phoneE164());
-        const checking =
-          socialsIti.isValidNumber() &&
-          (isIpqsChecking || (!!st && st.pending));
-        phoneSpinnerEl.classList.toggle("hidden", !checking);
+        phoneSpinnerEl.classList.toggle(
+          "hidden",
+          !(socialsIti.isValidNumber() && !!st && st.pending),
+        );
       };
 
-      // Вердикт занятости для гейта кнопки (fail-open).
-      const phoneAvailOk = () => {
-        const st = getPhoneStatus(phoneE164());
-        if (!st || st.pending) return false; // ждём вердикт
-        if (st.errored) return true; // fail-open
-        return st.available === true; // занято → false
-      };
-
-      // | ЕДИНЫЙ ГЕЙТ КНОПКИ (таб phone). Кнопка по умолчанию ВСЕГДА выключена;
-      // открыть её можно ТОЛЬКО здесь — когда номер полностью проверен:
-      // формат + СВЕЖИЙ вердикт IPQS (valid/active) + занятость (оба fail-open).
-      // Любой ввод/paste/смена страны сбрасывают свежесть → кнопка снова off,
-      // включится лишь после прихода новых вердиктов (focusout → проверки).
-      const isPhoneGateOpen = () =>
-        socialsIti.isValidNumber() && phoneGuardOk() && phoneAvailOk();
       const recalcPhoneBtn = () => {
-        if (formTab === "phone") formStepBtnNext.disabled = !isPhoneGateOpen();
+        if (formTab === "phone")
+          formStepBtnNext.disabled = !socialsIti.isValidNumber();
       };
 
-      const updatePhoneAlert = () => {
-        const st = getPhoneStatus(phoneE164());
-        const taken =
-          socialsIti.isValidNumber() &&
-          st &&
-          !st.pending &&
-          !st.errored &&
-          st.available === false;
-        if (phoneAlertEl) {
-          phoneAlertEl.textContent = taken
-            ? phoneTakenMessage(document.documentElement.lang || "en")
-            : "";
-          phoneAlertEl.classList.toggle("hidden", !taken);
-        }
-      };
-
-      // Подсветка поля (красный/иконка). Решение «включить кнопку» НЕ здесь —
-      // только через recalcPhoneBtn (полный гейт), который и зовём в конце.
       function validatePhoneNumber() {
         let ok = false;
+        const icon = formGroupPhone.querySelector(".not-valid-icon");
         if (phoneInput.value === "") {
           formGroupPhone.classList.remove("not-valid");
-          formGroupPhone
-            .querySelector(".not-valid-icon")
-            .classList.add("hidden");
+          icon?.classList.add("hidden");
         } else if (socialsIti.isValidNumber()) {
           formGroupPhone.classList.remove("not-valid");
-          formGroupPhone
-            .querySelector(".not-valid-icon")
-            .classList.add("hidden");
-          updatePhoneAlert();
+          icon?.classList.add("hidden");
           ok = true;
         } else {
           formGroupPhone.classList.add("not-valid");
-          formGroupPhone
-            .querySelector(".not-valid-icon")
-            .classList.remove("hidden");
+          icon?.classList.remove("hidden");
         }
-        recalcPhoneBtn(); // кнопка откроется только если пройден ВЕСЬ гейт
+        recalcPhoneBtn();
         return ok;
       }
 
-      // Validating Phone input. На blur валидного номера запускаем проверку
-      // занятости (раз за blur — без рекурсии: модуль сам ретраит на ошибке).
       phoneInput.addEventListener("focusout", () => {
-        // Кормим сниппет ДО того как он прочтёт номер.
-        syncPhoneGuardData();
         validatePhoneNumber();
         if (socialsIti.isValidNumber()) {
-          // IPQS-проверку на blur запускает сам сниппет (его blur-хендлер) —
-          // вердикт придёт через phoneguard:result и пометит номер свежим.
-          // Свою verify() НЕ зовём, чтобы не удваивать запросы к IPQS (это
-          // ускоряет rate-limit, после которого сервис уходит в fail-open).
-          if (window.PhoneGuard) isIpqsChecking = true; // флаг для спиннера
-          checkPhoneAvailability(phoneE164()).then(() => {
-            updatePhoneAlert();
-            recalcPhoneBtn();
-            updatePhoneSpinner();
-          });
+          checkPhoneAvailability(phoneE164()).then(updatePhoneSpinner);
           updatePhoneSpinner();
         }
       });
 
-      // При редактировании номера: обновляем данные для IPQS и прячем спиннер
-      // занятости (e164 сменился).
       phoneInput.addEventListener("input", () => {
-        syncPhoneGuardData();
-        // Любой ввод/вставка: прошлый вердикт IPQS больше не действителен →
-        // сбрасываем свежесть, кнопка снова выключена. Включится ТОЛЬКО после
-        // повторной полной проверки на blur (никогда синхронно на input).
-        ipqsVerifiedKey = null;
-        isIpqsChecking = false;
         recalcPhoneBtn();
         updatePhoneSpinner();
       });
 
-      // Смена страны (separateDialCode) меняет e164 → сбросить свежесть вердикта,
-      // пере-кормить сниппет и выключить кнопку.
       phoneInput.addEventListener("countrychange", () => {
-        ipqsVerifiedKey = null;
-        isIpqsChecking = false;
-        syncPhoneGuardData();
-        recalcPhoneBtn();
-      });
-
-      // Пришёл вердикт IPQS ДЛЯ ТЕКУЩЕГО номера — пометить свежим, снять флаг,
-      // пересчитать гейт (это единственный путь, открывающий кнопку для IPQS).
-      phoneInput.addEventListener("phoneguard:result", () => {
-        isIpqsChecking = false;
-        ipqsVerifiedKey = phoneE164();
         recalcPhoneBtn();
         updatePhoneSpinner();
       });
 
-      // Фейловер занятости на переходе шаг1→шаг2: если по активному каналу нет
-      // однозначного вердикта (fail-open), добиваем проверку перед переходом и
-      // идём дальше, только если не занято. Регистрируется РАНЬШЕ advance-хендлера.
       const advanceToStep2 = () => {
-        formStepCount++;
+        formStepCount = 2;
         changingFormSteps(formStepCount);
-        formStepBtnPrev.classList.remove("hidden");
+        formStepBtnPrev?.classList.remove("hidden");
       };
 
-      formStepBtnNext.addEventListener("click", (e) => {
-        if (formTab === "email") {
-          // Почта невалидна по формату/Zeruh → стоп (иначе второй, безусловный
-          // advance-хендлер ниже пустит дальше невалидную почту).
-          if (
-            !emailRegEx.test(emalInput.value.trim()) ||
-            !egEmailOk(emalInput)
-          ) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            formStepBtnNext.disabled = true;
-            updateEmailColor();
-            return;
-          }
-          const st = getEmailStatus(currentEmail());
-          if (st && !st.pending) {
-            // вердикт уже есть: свободно/fail-open → пускаем дальше; занято → блок
-            if (isEmailFieldValid()) return;
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            formStepBtnNext.disabled = true;
-            updateEmailAlert();
-            return;
-          }
-          // вердикта ещё нет — добиваем проверку перед переходом
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          checkEmailAvailability(currentEmail()).then(() => {
-            updateEmailSpinner();
-            updateEmailAlert();
-            updateEmailColor();
-            if (isEmailFieldValid()) advanceToStep2();
-            else formStepBtnNext.disabled = true;
-          });
-          updateEmailSpinner();
-        } else if (formTab === "phone") {
-          // Кнопка активна ТОЛЬКО когда гейт полностью пройден (формат + свежий
-          // IPQS + занятость). Если клик всё же случился, а гейт не открыт —
-          // блокируем переход (иначе второй, безусловный advance-хендлер ниже
-          // пустит дальше) и выключаем кнопку. Никакого "добивания" проверок:
-          // нужный вердикт придёт сам на focusout и откроет кнопку.
-          if (!isPhoneGateOpen()) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            formStepBtnNext.disabled = true;
-            validatePhoneNumber();
-            return;
-          }
-          // Гейт открыт → не мешаем второму хендлеру выполнить переход.
-        }
-      });
+      // Игрока нет в ГБ → на регистрацию на проде со всеми параметрами ленда.
+      const goToSignUp = () => {
+        const url = new URL(`https://${newDomain}/`);
+        url.searchParams.set("modal", "auth");
+        url.searchParams.set("mode", "sign-up");
+        const params = {
+          promocode: getUrlParameter("promocode"),
+          cid: getUrlParameter("cid"),
+          partner: getUrlParameter("partner"),
+          offer: getUrlParameter("offer"),
+          lang: localStorage.getItem("preferredLanguage"),
+        };
+        Object.entries(params).forEach(([key, value]) => {
+          if (value) url.searchParams.set(key, value);
+        });
+        goToRegister(url.toString());
+      };
+
+      let isStep1Checking = false;
 
       formStepBtnNext.addEventListener("click", (e) => {
         e.preventDefault();
-        formStepCount++;
-        changingFormSteps(formStepCount);
-        formStepBtnPrev.classList.remove("hidden");
+        if (isStep1Checking || formStepCount !== 1) return;
+
+        const tab = formTab;
+        let key;
+        let check;
+        let getStatus;
+        let onSettled;
+        if (tab === "email") {
+          if (!isEmailFormatValid()) {
+            formStepBtnNext.disabled = true;
+            updateEmailColor();
+            return;
+          }
+          key = currentEmail();
+          check = () => checkEmailAvailability(key);
+          getStatus = () => getEmailStatus(key);
+          onSettled = updateEmailSpinner;
+        } else if (tab === "phone") {
+          if (!socialsIti.isValidNumber()) {
+            validatePhoneNumber();
+            return;
+          }
+          key = phoneE164();
+          check = () => checkPhoneAvailability(key);
+          getStatus = () => getPhoneStatus(key);
+          onSettled = updatePhoneSpinner;
+        } else {
+          return;
+        }
+
+        isStep1Checking = true;
+        formStepBtnNext.disabled = true;
+        let promise;
+        try {
+          promise = Promise.resolve(check());
+        } catch {
+          promise = Promise.resolve(null);
+        }
+        onSettled();
+        promise
+          .catch(() => {})
+          .finally(() => {
+            isStep1Checking = false;
+            formStepBtnNext.disabled = false;
+            try {
+              onSettled();
+            } catch {}
+            const sameInput =
+              formTab === tab &&
+              formStepCount === 1 &&
+              (tab === "email" ? currentEmail() : phoneE164()) === key;
+            if (!sameInput) {
+              if (formTab === "email") recalcEmailBtn();
+              else recalcPhoneBtn();
+              return;
+            }
+            let result = null;
+            try {
+              result = getStatus();
+            } catch {}
+            if (result && !result.errored && result.available === true) {
+              goToSignUp();
+            } else {
+              advanceToStep2();
+            }
+          });
       });
 
-      // Перерисовка сообщений «занято» при смене языка (lang на <html>).
-      // ВАЖНО: один observer зовёт ОБА апдейтера (и почта, и телефон).
-      new MutationObserver(() => {
-        updateEmailAlert();
-        updatePhoneAlert();
-        // Перерисовать хинт IPQS на новом языке, если номер заблокирован.
-        if (
-          window.PhoneGuard &&
-          phoneInput.getAttribute("data-pg-state") === "blocked"
-        )
-          window.PhoneGuard.verify(phoneInput);
-      }).observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ["lang"],
-      });
       if (formStepBtnPrev) {
         formStepBtnPrev.addEventListener("click", () => {
           formStepCount--;
@@ -776,18 +519,12 @@ formModals.forEach((modal) => {
             if (tab === "email") {
               formGroupPhone.classList.remove("not-valid");
               phoneInput.value = "";
-              formStepBtnNext.disabled = !(
-                emalInput.value != "" &&
-                emalInput.value.match(emailRegEx) &&
-                egEmailOk(emalInput)
-              );
+              recalcEmailBtn();
             }
             if (tab === "phone") {
               formGroupEmail.classList.remove("not-valid");
               emalInput.value = "";
               updateEmailColor(); // почта очищена → снять зелёную рамку
-              // Открыть кнопку только если номер уже полностью проверен
-              // (свежий IPQS + занятость), иначе выключена.
               recalcPhoneBtn();
             }
 
@@ -837,19 +574,7 @@ formModals.forEach((modal) => {
         passwordErrorIcon.classList.toggle("hidden", !on);
       };
 
-      // CHECKBOX VALIDATION
-      const checkboxInput = formStep2.querySelector(".checkbox-input");
-
-      // Единая точка расчёта состояния кнопки шага 2. Раньше условия жили в двух
-      // независимых обработчиках: input по паролю смотрел ТОЛЬКО его длину и
-      // включал кнопку при снятом согласии, а change по чекбоксу — только галочку.
-      // Из-за этого форма уходила без согласия: достаточно было снять галочку и
-      // дописать любой символ в пароль. Теперь оба события зовут один пересчёт.
-      // Правило одно для обеих вкладок: согласие + пароль от 6 символов. Раньше
-      // на вкладке phone пароль не гейтил кнопку вовсе, хотя поле показывается и
-      // его значение уходит в /api/register — то есть могла уйти пустая строка.
-      const isStep2Valid = () =>
-        checkboxInput.checked && passwordInput.value.length >= 6;
+      const isStep2Valid = () => passwordInput.value.length >= 6;
 
       const recalcStep2Btn = () => {
         formStepBtnNext.disabled = !isStep2Valid();
@@ -876,7 +601,6 @@ formModals.forEach((modal) => {
         if (passwordInput.value.length >= 6) setPasswordError(false);
         recalcStep2Btn();
       });
-      checkboxInput.addEventListener("change", recalcStep2Btn);
     }
   }
 });
@@ -946,29 +670,6 @@ let cid = getUrlParameter("cid");
 let partner = getUrlParameter("partner");
 let offer = getUrlParameter("offer");
 let lang = localStorage.getItem("preferredLanguage");
-let promocode = getUrlParameter("promocode");
-// if (landType) {
-//   promocode = getUrlParameter("promocode");
-// }
-
-const loginBtn = document.querySelector(".login-btn");
-if (loginBtn) {
-  loginBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-    loginBtn.classList.add("loading");
-    // URL собираем в момент клика: newDomain приходит из API асинхронно
-    const loginPromocode = getUrlParameter("promocode");
-    const url = new URL(`https://${newDomain}/bonuses`);
-    if (loginPromocode) url.searchParams.set("promocode", loginPromocode);
-    url.searchParams.set("modal", "auth");
-    url.searchParams.set("mode", "sign-in");
-    window.location.href = url.toString();
-  });
-  // возврат «назад» из bfcache — снимаем вечный лоадер
-  window.addEventListener("pageshow", () => {
-    loginBtn.classList.remove("loading");
-  });
-}
 
 if (mainForm) {
   mainForm.addEventListener("keydown", (e) => {
@@ -979,23 +680,15 @@ if (mainForm) {
     const email = mainForm.querySelector(".email-input");
     const phone = mainForm.querySelector(".phone-input");
     const password = mainForm.querySelector(".password-input");
-    const currency = mainForm.querySelector(".currency-input");
-    const bonus = mainForm
-      .querySelector(".bonus-input")
-      .getAttribute("data-bonus");
 
     let formData = {};
     formData.email = email.value;
     formData.phone = phone.value;
     formData.password = password.value;
-    formData.currency = currency.value;
-    formData.bonus = bonus;
     formData.lang = lang;
 
     let code = socialsIti.getSelectedCountryData().dialCode;
     let phoneNumber = phone.value.trim();
-
-    formData.bonus = checkTir1CurrencyMatch(formData.currency, formData.bonus);
 
     if (code && phoneNumber) {
       let sanitizedPhoneNumber = phoneNumber.replace(/\D/g, "");
@@ -1009,10 +702,9 @@ if (mainForm) {
       e.preventDefault();
       if (formStepCount === 1) {
         if (!step1btn.disabled) {
-          formStepCount++;
-          changingFormSteps(formStepCount);
-          formStepBtnPrev.classList.remove("hidden");
+          step1btn.click();
         }
+        return;
       }
       if (formStepCount === 2) {
         if (!submitBtn.disabled) {
@@ -1020,21 +712,14 @@ if (mainForm) {
             disableFormWhileSubmitting();
 
             goToRegister(
-              `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}` +
-                egTags() +
+              `https://${newDomain}/api/login?type=${formTab}&email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}` +
                 getTestUserParams(),
-            );
-            console.log(
-              `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}`,
             );
           } else if (formTab === "phone") {
             disableFormWhileSubmitting();
 
             goToRegister(
-              `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&phone=${formData.phone}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`,
-            );
-            console.log(
-              `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&phone=${formData.phone}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}`,
+              `https://${newDomain}/api/login?type=${formTab}&phone=${formData.phone}&password=${encodeURIComponent(formData.password)}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`,
             );
           }
         }
@@ -1049,23 +734,15 @@ if (mainForm) {
     const email = mainForm.querySelector(".email-input");
     const phone = mainForm.querySelector(".phone-input");
     const password = mainForm.querySelector(".password-input");
-    const currency = mainForm.querySelector(".currency-input");
-    const bonus = mainForm
-      .querySelector(".bonus-input")
-      .getAttribute("data-bonus");
 
     let formData = {};
     formData.email = email.value;
     formData.phone = phone.value;
     formData.password = password.value;
-    formData.currency = currency.value;
-    formData.bonus = bonus;
     formData.lang = lang;
 
     let code = socialsIti.getSelectedCountryData().dialCode;
     let phoneNumber = phone.value.trim();
-
-    formData.bonus = checkTir1CurrencyMatch(formData.currency, formData.bonus);
 
     if (code && phoneNumber) {
       let sanitizedPhoneNumber = phoneNumber.replace(/\D/g, "");
@@ -1076,31 +753,22 @@ if (mainForm) {
     }
 
     if (formStepCount === 1) {
-      if (!step1btn.disabled) {
-        formStepCount++;
-        changingFormSteps(formStepCount);
-      }
+      step1btn.click();
+      return;
     }
 
     if (formTab === "email") {
       disableFormWhileSubmitting();
 
       goToRegister(
-        `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}` +
-          egTags() +
+        `https://${newDomain}/api/login?type=${formTab}&email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}` +
           getTestUserParams(),
-      );
-      console.log(
-        `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&email=${encodeURIComponent(formData.email)}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}`,
       );
     } else if (formTab === "phone") {
       disableFormWhileSubmitting();
 
       goToRegister(
-        `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&phone=${formData.phone}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`,
-      );
-      console.log(
-        `https://${newDomain}/api/register?env=prod&type=${formTab}&currency=${formData.currency}&phone=${formData.phone}&password=${encodeURIComponent(formData.password)}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}`,
+        `https://${newDomain}/api/login?type=${formTab}&phone=${formData.phone}&password=${encodeURIComponent(formData.password)}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`,
       );
     }
   });
@@ -1119,9 +787,6 @@ formSocialLinks.forEach((link) => {
     link.addEventListener("click", (e) => {
       e.preventDefault();
       const type = e.target.getAttribute("data-reg-type");
-      let bonus = mainForm
-        .querySelector(".bonus-input")
-        .getAttribute("data-bonus");
 
       // Раньше здесь язык гоняли через countryLanguagesMap как код страны
       // (lang.toUpperCase()), и это ломало 18 языков из 37: sv уезжал в es
@@ -1129,17 +794,11 @@ formSocialLinks.forEach((link) => {
       // preferredLanguage уже хранит готовый код языка — берём его как есть.
       const lang = localStorage.getItem("preferredLanguage");
 
-      let currencyStoredData = localStorage.getItem("currencyData");
-      let currencyData = JSON.parse(currencyStoredData);
-      let currency = currencyData.abbr;
-
-      bonus = checkTir1CurrencyMatch(currency, bonus);
-
       goToRegister(
-        `https://${newDomain}/api/register?env=prod&type=${type}&currency=${currency}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`,
+        `https://${newDomain}/api/login?type=${type}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}${getTestUserParams()}`,
       );
       console.log(
-        `https://${newDomain}/api/register?env=prod&type=${type}&currency=${currency}${promocode ? "&promocode=" + promocode : ""}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}`,
+        `https://${newDomain}/api/login?type=${type}&lang=${lang}${cid ? "&cid=" + cid : ""}${partner ? "&partner=" + partner : ""}${offer ? "&offer=" + offer : ""}`,
       );
     });
   }
