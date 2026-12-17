@@ -2,7 +2,7 @@
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  base: "https://landing-res.b-cdn.net/goldbet/ndb/multigeo/30/",
+  base: "https://landing-res.b-cdn.net/goldbet/ndb/multigeo/30/login/",
   esbuild: {
     supported: {
       "top-level-await": true,
