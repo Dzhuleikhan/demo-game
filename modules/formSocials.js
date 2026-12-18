@@ -75,7 +75,7 @@ export function setNewBonusBasedOnParams() {
         sumAmount === "10" &&
         currency === "USD"
       ) {
-        sumAmount = "1400";
+        sumAmount = "1200";
         currency = "ISK";
       }
       const wager = getUrlParameter("wager");
