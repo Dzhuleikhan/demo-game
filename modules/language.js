@@ -1,5 +1,6 @@
 import { translations } from "/public/translations";
 import gsap from "gsap";
+import { urlLanguage } from "./geoLocation";
 
 let lang;
 
@@ -63,6 +64,8 @@ export const availableLang = [
 ];
 
 function determineLanguage() {
+  if (urlLanguage) return urlLanguage;
+
   const browserLang = (navigator.language || "en").split("-")[0].toLowerCase();
   return availableLang.includes(browserLang) ? browserLang : "en";
 }

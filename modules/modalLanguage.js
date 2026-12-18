@@ -1,7 +1,7 @@
 import { modalTranslations } from "../public/modalTranslations";
 import { setPaymentMethods } from "./footerPayments";
 import { paymentCountries } from "../public/payments";
-import { geoData } from "./geoLocation";
+import { geoData, urlLanguage } from "./geoLocation";
 import { availableLang } from "./language";
 import { settingBonusValueAndAmount } from "./settingBonusValue";
 import { localizeCurrencyNames } from "./modalCurrency";
@@ -22,6 +22,13 @@ function updateContent(lang) {
     element.innerHTML =
       modalTranslations[lang][key] || modalTranslations["en"][key];
   });
+  document
+    .querySelectorAll("[data-modal-translate-placeholder]")
+    .forEach((element) => {
+      const key = element.getAttribute("data-modal-translate-placeholder");
+      element.placeholder =
+        modalTranslations[lang][key] || modalTranslations["en"][key];
+    });
   localizeCurrencyNames(lang);
 }
 
@@ -52,7 +59,9 @@ async function setModalLanguage() {
     const location = geoData;
     const countryCode = location.countryCode.toUpperCase();
 
-    if (countryCode === "NG") {
+    if (urlLanguage) {
+      updateContent(urlLanguage);
+    } else if (countryCode === "NG") {
       const browserLang = (navigator.language || "en")
         .split("-")[0]
         .toLowerCase();

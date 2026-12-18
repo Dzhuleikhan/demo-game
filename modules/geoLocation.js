@@ -30,9 +30,27 @@ export let geoData = await getLocation();
 export const isGeoFallback = geoFallbackUsed;
 
 import { SupportedLanguages } from "../public/data";
+import { translations } from "../public/translations";
+
+// Любая ошибка чтения ?lang= не должна ронять ленд — тогда берём язык браузера
+const getUrlLanguage = () => {
+  try {
+    const urlLang =
+      new URLSearchParams(window.location.search).get("lang") ?? "";
+    const lang = urlLang.trim().toLowerCase().split(/[-_]/)[0];
+    return SupportedLanguages.includes(lang) && translations[lang]
+      ? lang
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+// Язык из ?lang= или null, если параметра нет либо язык не поддерживаем
+export const urlLanguage = getUrlLanguage();
 
 const browserLang = (navigator.language || "en").split("-")[0].toLowerCase();
 localStorage.setItem(
   "preferredLanguage",
-  SupportedLanguages.includes(browserLang) ? browserLang : "en",
+  urlLanguage ?? (SupportedLanguages.includes(browserLang) ? browserLang : "en"),
 );
