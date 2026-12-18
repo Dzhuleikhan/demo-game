@@ -1,3 +1,4 @@
+import { geoData } from "./geoLocation";
 import gsap from "gsap";
 import horizontalLoop from "./marquee";
 import { Power1 } from "gsap";
@@ -81,8 +82,18 @@ export function setNewBonusBasedOnParams() {
         ".bonus-sum-wager-amount",
       );
 
-      const sumAmount = getUrlParameter("sumAmount");
-      const currency = getUrlParameter("currency");
+      let sumAmount = getUrlParameter("sumAmount");
+      let currency = getUrlParameter("currency");
+      // Исландцам 10 USD показываем в кронах (сумма как на /goldbet/ndb2/10dollars/).
+      // Меняется только текст: параметры ссылки и регистрация остаются прежними
+      if (
+        geoData?.countryCode === "IS" &&
+        sumAmount === "10" &&
+        currency === "USD"
+      ) {
+        sumAmount = "1400";
+        currency = "ISK";
+      }
       const wager = getUrlParameter("wager");
 
       document.querySelector(".bonus-input-current").classList.add("hidden");
