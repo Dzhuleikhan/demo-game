@@ -7,6 +7,7 @@ import { modalTranslations } from "../public/modalTranslations";
 import { settingBonusValueAndAmount } from "./settingBonusValue";
 import { setPaymentMethods } from "./footerPayments";
 import { paymentCountries } from "../public/payments";
+import { localizeCurrencyNames } from "./modalCurrency";
 
 function applyDirection(lang) {
   const dir = lang === "ar" ? "rtl" : "ltr";
@@ -29,6 +30,7 @@ function updateContent(lang) {
     element.innerHTML =
       modalTranslations[lang][key] || modalTranslations["en"][key];
   });
+  localizeCurrencyNames(lang);
 }
 
 function changeLanguage(lang) {
