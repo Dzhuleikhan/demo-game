@@ -45,6 +45,6 @@ export function settingBonusValueAndAmount(countryCode) {
     );
   } else {
     console.log("No matching country found in the data.");
-    settingData("5.000", "$", "200FS");
+    settingData("12,500", "$", "200 FS");
   }
 }
