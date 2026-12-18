@@ -1,4 +1,5 @@
 import { SupportedLanguages, countryLanguagesMap } from "../public/data";
+import { translations } from "../public/translations";
 
 let geoFallbackUsed = false;
 
@@ -61,10 +62,27 @@ const BROWSER_LANG_ALIASES = {
   nn: "nb", // нюнорск отдаём на букмоле
 };
 
-// Ленд открывается на языке браузера; не поддерживаем его — показываем en.
+// Любая ошибка чтения ?lang= не должна ронять ленд — тогда берём язык браузера
+const getUrlLanguage = () => {
+  try {
+    const urlLang =
+      new URLSearchParams(window.location.search).get("lang") ?? "";
+    const code = urlLang.trim().toLowerCase().split(/[-_]/)[0];
+    const lang = BROWSER_LANG_ALIASES[code] ?? code;
+
+    return SupportedLanguages.includes(lang) && translations[lang] ? lang : null;
+  } catch {
+    return null;
+  }
+};
+
+// Язык ленда: ?lang= из URL, затем язык браузера; не поддерживаем их — en.
 // Считаем здесь, а не в language.js: значение уходит в /api/register как lang,
 // а формы читают localStorage раньше, чем language.js успевает отработать.
 export const getInitialLanguage = () => {
+  const urlLang = getUrlLanguage();
+  if (urlLang) return urlLang;
+
   const browserLang = navigator.language.split("-")[0];
   const lang = BROWSER_LANG_ALIASES[browserLang] ?? browserLang;
 

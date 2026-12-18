@@ -5,7 +5,7 @@ import { geoData } from "./geoLocation";
 import { availableLang } from "./language";
 import { settingBonusValueAndAmount } from "./settingBonusValue";
 import { countryCurrencyData } from "../public/data";
-import { getUrlParameter } from "./params";
+import { localizeCurrencyNames } from "./modalCurrency";
 
 function updateContent(lang) {
   if (!availableLang.includes(lang)) {
@@ -17,20 +17,17 @@ function updateContent(lang) {
     element.innerHTML =
       modalTranslations[lang][key] || modalTranslations["en"][key];
   });
+  localizeCurrencyNames(lang);
 }
 
 const preferredLanguage = localStorage.getItem("preferredLanguage");
 
 function changeLanguage(lang) {
-  const urlLang = getUrlParameter("lang");
-  if (urlLang && modalTranslations[urlLang]) {
-    updateContent(urlLang);
+  // ?lang= уже учтён в preferredLanguage (getInitialLanguage)
+  if (modalTranslations[lang]) {
+    updateContent(lang);
   } else {
-    if (modalTranslations[lang]) {
-      updateContent(lang);
-    } else {
-      updateContent("en");
-    }
+    updateContent("en");
   }
 }
 

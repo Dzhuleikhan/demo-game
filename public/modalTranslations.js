@@ -2067,7 +2067,7 @@ export const modalTranslations = {
     passwordPlaceholder: "Lykilorð",
     promocodePlaceholder: "Kynningarkóði",
     depositBonus: `bónus allt að <span class="bonus-value"></span> <span class="bonus-currency"></span> + <span class="bonus-spins"></span>`,
-    signUpEasySteps: "Skráðu þig í þremur einföldum skrefum",
+    signUpEasySteps: "Skráðu þig í 2 einföldum skrefum",
     completeToClaimGift: "Ljúktu skrefunum til að sækja gjöfina þína.",
     signUpWithEmail: "Skrá sig með netfangi",
     signUpWithGoogle: "Skráðu þig með Google",
