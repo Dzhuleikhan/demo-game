@@ -155,7 +155,7 @@ const bonusSumAndWager = [
   { currency: "CZK", amount: 500 },
   { currency: "ZAR", amount: 350 },
   { currency: "SLL", amount: 90 },
-  { currency: "ISK", amount: 2700 },
+  { currency: "ISK", amount: 2400 },
 ];
 
 function getAmountForCurrency(currencyCode) {
