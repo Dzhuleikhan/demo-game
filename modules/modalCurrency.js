@@ -30,6 +30,79 @@ function getCountryCurrencyIcon(inputCountry) {
   return CDN + "/currency_icons/USD.svg"; // or some default value if country is not found
 }
 
+// Названия валют в данных и в разметке — английские. Для языков из этого словаря
+// показываем перевод, для остальных названия не трогаем.
+const CURRENCY_NAMES = {
+  is: {
+    ARS: "Argentínskur pesi",
+    AUD: "Ástralskur dalur",
+    AZN: "Aserskt manat",
+    BDT: "Bangladessk taka",
+    BRL: "Brasilískt ríal",
+    CAD: "Kanadadalur",
+    CHF: "Svissneskur franki",
+    CLP: "Síleskur pesi",
+    COP: "Kólumbískur pesi",
+    CZK: "Tékknesk króna",
+    DKK: "Dönsk króna",
+    EUR: "Evra",
+    GHS: "Ganverskur sedi",
+    HUF: "Ungversk fórinta",
+    IDR: "Indónesísk rúpía",
+    INR: "Indversk rúpía",
+    ISK: "Íslensk króna",
+    KES: "Kenískur skildingur",
+    KGS: "Kirgiskt som",
+    KZT: "Kasakst tengi",
+    MXN: "Mexíkóskur pesi",
+    NGN: "Nígerísk næra",
+    NOK: "Norsk króna",
+    NZD: "Nýsjálenskur dalur",
+    PLN: "Pólskt slot",
+    RON: "Rúmenskt lei",
+    RUB: "Rússnesk rúbla",
+    SLL: "Síerraleónsk ljóna",
+    THB: "Taílenskt bat",
+    TRY: "Tyrknesk líra",
+    TZS: "Tansanískur skildingur",
+    UAH: "Úkraínsk hrinja",
+    UGX: "Úgandskur skildingur",
+    USD: "Bandaríkjadalur",
+    UZS: "Úsbekskt súm",
+    XAF: "Miðafrískur franki",
+    XOF: "Vesturafrískur franki",
+    ZAR: "Suðurafrískt rand",
+    ZMW: "Sambísk kvaka",
+  },
+};
+
+// Вызывается из modalLanguage, когда выбран язык модалки. Меняет только подпись:
+// код валюты и значение input остаются прежними.
+export function localizeCurrencyNames(lang) {
+  try {
+    const names = CURRENCY_NAMES[lang];
+    if (!names) return;
+
+    document.querySelectorAll(".form-currency").forEach((cur) => {
+      const mainName =
+        names[cur.querySelector("input").value.trim().toUpperCase()];
+      if (mainName) {
+        cur.querySelector(".main-currency-name").textContent = mainName;
+      }
+
+      cur.querySelectorAll(".form-currency-dropdown li").forEach((item) => {
+        const abbr = item.querySelector(".currency-item-abbr").textContent;
+        const itemName = names[abbr.trim().toUpperCase()];
+        if (itemName) {
+          item.querySelector(".currency-item-name").textContent = itemName;
+        }
+      });
+    });
+  } catch (error) {
+    console.error("Error localizing currency names:", error);
+  }
+}
+
 function setCurrency(abbr, name, icon) {
   const formCurrency = document.querySelectorAll(".form-currency");
   formCurrency.forEach((cur) => {
