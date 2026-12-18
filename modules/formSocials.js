@@ -182,7 +182,8 @@ export function setNewBonusBasedOnParams(currencyCode) {
         document
           .querySelector(".bonus-subtext-dynamic")
           .classList.remove("hidden");
-        bonusSumWagerAmount.textContent = wager || "20";
+        // в части переводов (lm, am) этого элемента в тексте нет
+        if (bonusSumWagerAmount) bonusSumWagerAmount.textContent = wager || "20";
       } else {
         bonusSumWager.style.display = "none";
       }

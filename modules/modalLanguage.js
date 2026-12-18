@@ -1,11 +1,11 @@
 import { modalTranslations } from "../public/modalTranslations";
 import { setPaymentMethods } from "./footerPayments";
 import { paymentCountries } from "../public/payments";
-import { geoData } from "./geoLocation";
+import { geoData, getUrlLanguage } from "./geoLocation";
 import { availableLang } from "./language";
 import { settingBonusValueAndAmount } from "./settingBonusValue";
 import { countryCurrencyData } from "../public/data";
-import { getUrlParameter } from "./params";
+import { localizeCurrencyNames } from "./modalCurrency";
 
 function applyDirection(lang) {
   const dir = lang === "ar" ? "rtl" : "ltr";
@@ -17,7 +17,8 @@ function applyDirection(lang) {
 }
 
 function updateContent(lang) {
-  if (!availableLang.includes(lang)) {
+  // Язык из ?lang= уже проверен по словарям, availableLang с ними расходится
+  if (!availableLang.includes(lang) && lang !== getUrlLanguage()) {
     lang = "en";
   }
   applyDirection(lang);
@@ -27,13 +28,14 @@ function updateContent(lang) {
     element.innerHTML =
       modalTranslations[lang][key] || modalTranslations["en"][key];
   });
+  localizeCurrencyNames(lang);
 }
 
 const preferredLanguage = localStorage.getItem("preferredLanguage");
 
 function changeLanguage(lang) {
-  const urlLang = getUrlParameter("lang");
-  if (urlLang && modalTranslations[urlLang]) {
+  const urlLang = getUrlLanguage();
+  if (urlLang) {
     updateContent(urlLang);
   } else {
     if (modalTranslations[lang]) {
