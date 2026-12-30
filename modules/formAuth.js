@@ -164,7 +164,7 @@ function validateEmailInput() {
   if (formEmail) {
     const formEmailInput = formEmail.querySelector("input");
     const emailRegEx =
-      /^(?!.*\.\.)[a-zA-Z0-9][a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]{0,62}[a-zA-Z0-9]@(?:\[(?:\d{1,3}\.){3}\d{1,3}\]|[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z]{2,})+)$/;
+      /^(?!.*\.\.)(?=.{1,254}$)[a-zA-Z0-9](?:[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]{0,62}[a-zA-Z0-9])?@(?:\[(?:\d{1,3}\.){3}\d{1,3}\]|(?:[a-zA-Z0-9\u00c0-\u1fff\u3005-\ud7ff](?:[a-zA-Z0-9\u00c0-\u1fff\u3005-\ud7ff-]{0,61}[a-zA-Z0-9\u00c0-\u1fff\u3005-\ud7ff])?\.)+(?:[a-zA-Z\u00c0-\u1fff\u3005-\ud7ff]{2,63}|[xX][nN]--[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,57}[a-zA-Z0-9])?))$/;
 
     // Availability ("занятость") alert lives as a sibling AFTER the flex .auth-form-email
     // box (a <p> inside the flex row would render inline), so resolve via the parent.
@@ -777,7 +777,7 @@ function submitForm(form, newDomain) {
       let input = email.querySelector("input");
 
       if (
-        input.value.match(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/)
+        input.value.match(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.\u00c0-\u1fff\u3005-\ud7ff-]+\.(?:[a-zA-Z\u00c0-\u1fff\u3005-\ud7ff]{2,}|[xX][nN]--[a-zA-Z0-9-]+)$/)
       ) {
         email.classList.remove("non-valid");
         formData.email = input.value;
